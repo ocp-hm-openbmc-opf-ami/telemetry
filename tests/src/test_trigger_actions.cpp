@@ -123,6 +123,36 @@ TEST_F(TestLogToRedfishEventLogDiscrete, commitNumericValueExpectToThrow)
     EXPECT_ANY_THROW(commit(42.0));
 }
 
+TEST(TestLogToRedfishEventLogDiscreteSeverity, commitWarningExpectNoThrow)
+{
+    LogToRedfishEventLog sut(::discrete::Severity::warning);
+    std::string thresholdName = "MyThreshold";
+
+    EXPECT_NO_THROW(
+        sut.commit("MyTrigger", std::cref(thresholdName), "MySensor",
+                   Milliseconds{100'000}, TriggerValue("Warn")));
+}
+
+TEST(TestLogToRedfishEventLogDiscreteSeverity, commitCriticalExpectNoThrow)
+{
+    LogToRedfishEventLog sut(::discrete::Severity::critical);
+    std::string thresholdName = "MyThreshold";
+
+    EXPECT_NO_THROW(
+        sut.commit("MyTrigger", std::cref(thresholdName), "MySensor",
+                   Milliseconds{100'000}, TriggerValue("Crit")));
+}
+
+TEST(TestLogToRedfishEventLogDiscreteSeverity, commitInvalidSeverityThrows)
+{
+    LogToRedfishEventLog sut(static_cast<::discrete::Severity>(42));
+    std::string thresholdName = "MyThreshold";
+
+    EXPECT_THROW(sut.commit("MyTrigger", std::cref(thresholdName), "MySensor",
+                            Milliseconds{100'000}, TriggerValue("Bad")),
+                 std::runtime_error);
+}
+
 namespace onChange
 {
 
@@ -206,6 +236,68 @@ TEST_F(TestUpdateReport, commitExpectReportUpdate)
 
     make(names);
     commit(90.0);
+}
+
+class TestFillActions : public Test
+{
+  public:
+    std::vector<std::unique_ptr<interfaces::TriggerAction>> actions;
+    std::shared_ptr<std::vector<std::string>> reportIds =
+        std::make_shared<std::vector<std::string>>(
+            std::vector<std::string>{"Report1"});
+    std::vector<TriggerAction> allActions = {
+        TriggerAction::LogToRedfishEventLog, TriggerAction::UpdateReport};
+};
+
+TEST_F(TestFillActions, numericCreatesActionForEachRequestedType)
+{
+    numeric::fillActions(actions, allActions, ::numeric::Type::upperCritical,
+                         90.0, DbusEnvironment::getIoc(), reportIds);
+
+    ASSERT_THAT(actions, SizeIs(2));
+    EXPECT_THAT(dynamic_cast<numeric::LogToRedfishEventLog*>(actions[0].get()),
+                NotNull());
+    EXPECT_THAT(dynamic_cast<UpdateReport*>(actions[1].get()), NotNull());
+}
+
+TEST_F(TestFillActions, numericWithNoActionsCreatesNothing)
+{
+    numeric::fillActions(actions, {}, ::numeric::Type::lowerWarning, 1.0,
+                         DbusEnvironment::getIoc(), reportIds);
+
+    EXPECT_THAT(actions, IsEmpty());
+}
+
+TEST_F(TestFillActions, discreteCreatesActionForEachRequestedType)
+{
+    discrete::fillActions(actions, allActions, ::discrete::Severity::warning,
+                          DbusEnvironment::getIoc(), reportIds);
+
+    ASSERT_THAT(actions, SizeIs(2));
+    EXPECT_THAT(dynamic_cast<discrete::LogToRedfishEventLog*>(actions[0].get()),
+                NotNull());
+    EXPECT_THAT(dynamic_cast<UpdateReport*>(actions[1].get()), NotNull());
+}
+
+TEST_F(TestFillActions, onChangeCreatesActionForEachRequestedType)
+{
+    discrete::onChange::fillActions(actions, allActions,
+                                    DbusEnvironment::getIoc(), reportIds);
+
+    ASSERT_THAT(actions, SizeIs(2));
+    EXPECT_THAT(dynamic_cast<discrete::onChange::LogToRedfishEventLog*>(
+                    actions[0].get()),
+                NotNull());
+    EXPECT_THAT(dynamic_cast<UpdateReport*>(actions[1].get()), NotNull());
+}
+
+TEST_F(TestFillActions, onChangeWithOnlyUpdateReportCreatesSingleAction)
+{
+    discrete::onChange::fillActions(actions, {TriggerAction::UpdateReport},
+                                    DbusEnvironment::getIoc(), reportIds);
+
+    ASSERT_THAT(actions, SizeIs(1));
+    EXPECT_THAT(dynamic_cast<UpdateReport*>(actions[0].get()), NotNull());
 }
 
 } // namespace action
