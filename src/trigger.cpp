@@ -26,7 +26,7 @@ Trigger::Trigger(
     path(utils::pathAppend(utils::constants::triggerDirPath, *id)),
     name(nameIn), triggerActions(triggerActionsIn),
     reportIds(reportIdsIn ? reportIdsIn
-                         : std::make_shared<std::vector<std::string>>()),
+                          : std::make_shared<std::vector<std::string>>()),
     thresholds(std::move(thresholdsIn)),
     fileName(std::to_string(std::hash<std::string>{}(*id))),
     triggerStorage(triggerStorageIn), sensors(std::move(sensorsIn)),
@@ -75,7 +75,7 @@ Trigger::Trigger(
             dbusIface.register_property_rw(
                 "DiscreteThresholds", std::vector<discrete::ThresholdParam>{},
                 sdbusplus::vtable::property_::emits_change,
-                  [this, triggerFactoryPtr](
+                [this, triggerFactoryPtr](
                     const std::vector<discrete::ThresholdParam>& newVal,
                     std::vector<discrete::ThresholdParam>& oldVal) {
                     LabeledTriggerThresholdParams newThresholdParams =
@@ -104,7 +104,7 @@ Trigger::Trigger(
             dbusIface.register_property_rw(
                 "NumericThresholds", std::vector<numeric::ThresholdParam>{},
                 sdbusplus::vtable::property_::emits_change,
-                  [this, triggerFactoryPtr](
+                [this, triggerFactoryPtr](
                     const std::vector<numeric::ThresholdParam>& newVal,
                     std::vector<numeric::ThresholdParam>& oldVal) {
                     LabeledTriggerThresholdParams newThresholdParams =
@@ -132,10 +132,11 @@ Trigger::Trigger(
             dbusIface.register_property_rw(
                 "Sensors", SensorsInfo{},
                 sdbusplus::vtable::property_::emits_change,
-                  [this, triggerFactoryPtr](auto newVal, auto& oldVal) {
+                [this, triggerFactoryPtr](auto newVal, auto& oldVal) {
                     auto labeledSensorInfo =
                         triggerFactoryPtr->getLabeledSensorsInfo(newVal);
-                    triggerFactoryPtr->updateSensors(sensors, labeledSensorInfo);
+                    triggerFactoryPtr->updateSensors(sensors,
+                                                     labeledSensorInfo);
                     for (const auto& threshold : thresholds)
                     {
                         threshold->updateSensors(sensors);

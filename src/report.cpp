@@ -540,6 +540,12 @@ std::unordered_set<std::string> Report::collectTriggerIds(
     auto result = std::unordered_set<std::string>();
 
     tmp.on_receive<messages::CollectTriggerIdResp>([&result](const auto& msg) {
+        /* False Positive: triggerId is initialized when the
+         * CollectTriggerIdResp message is constructed and sent via
+         * messages::CollectTriggerIdResp{*id}. The callback receives a
+         * fully constructed message object from the messaging framework.
+         */
+        /* coverity[uninit : FALSE] */
         result.insert(msg.triggerId);
     });
 
