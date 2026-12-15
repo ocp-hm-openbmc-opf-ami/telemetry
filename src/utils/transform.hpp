@@ -16,6 +16,11 @@ concept has_member_reserve = requires(T t) { t.reserve(size_t{}); };
 template <template <class, class...> class R, class Container, class Functor>
 inline auto transform(const Container& container, Functor&& f)
 {
+    /* False Positive: decltype() performs compile-time type deduction.
+     * No runtime dereference of container.begin() occurs.
+     */
+    /* coverity[uninit : FALSE] */
+
     auto result = R<decltype(f(*container.begin()))>{};
 
     if constexpr (detail::has_member_reserve<decltype(result)>)
